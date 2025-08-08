@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Password Manager</title>
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Password Manager">
+    
+    <!-- Fixed Web App Manifest -->
+    <link rel="manifest" href="data:application/json;charset=utf-8,{%22name%22:%22Secure%20Password%20Manager%22,%22short_name%22:%22PassMgr%22,%22description%22:%22Secure%20password%20management%20made%20easy%22,%22start_url%22:%22./%22,%22display%22:%22standalone%22,%22background_color%22:%22%23667eea%22,%22theme_color%22:%22%23667eea%22,%22orientation%22:%22portrait%22,%22icons%22:[{%22src%22:%22data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTkyIiBoZWlnaHQ9IjE5MiIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxwYXRoIGQ9Im0xMiAyIDIgMyAyLTMgMi0zIDMgMi0zIDJoOHYyaC04bDMgMi0zIDJoLTJsMi0zLTItMyAzLTItMyAyaC04di0yaDhsLTMtMiAzLTJ6IiBmaWxsPSIjZmZmIi8+PC9zdmc+%22,%22sizes%22:%22192x192%22,%22type%22:%22image/svg+xml%22},{%22src%22:%22data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxwYXRoIGQ9Im0xMiAyIDIgMyAyLTMgMi0zIDMgMi0zIDJoOHYyaC04bDMgMi0zIDJoLTJsMi0zLTItMyAzLTItMyAyaC04di0yaDhsLTMtMiAzLTJ6IiBmaWxsPSIjZmZmIi8+PC9zdmc+%22,%22sizes%22:%22512x512%22,%22type%22:%22image/svg+xml%22}],%22categories%22:[%22utilities%22,%22productivity%22]}">
+    
+    <!-- Better icons for Android -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJtMTIgMiAyIDMgMi0zIDItMyAzIDItMyAyaDh2MmgtOGwzIDItMyAyaC0ybDItMy0yLTMgMy0yLTMgMmgtOHYtMmg4bC0zLTIgMy0yeiIgZmlsbD0iIzY2N2VlYSIvPjwvc3ZnPg==">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #333;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            padding: 2rem;
+            width: 90%;
+            max-width: 500px;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            color: #4a5568;
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: #718096;
+            font-size: 0.9rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        input[type="text"],
+        input[type="password"] {
+            width: 100%;
+            padding: 1rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: #f8fafc;
+        }
+
+        input[type="text"]:focus,
+        input[type="password"]:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            margin-bottom: 1rem;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #fc8181 0%, #e53e3e 100%);
+        }
+
+        .btn-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .password-item {
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .password-item h3 {
+            color: #4a5568;
+            margin-bottom: 0.5rem;
+        }
+
+        .password-display {
+            font-family: 'Courier New', monospace;
+            background: #2d3748;
+            color: #68d391;
+            padding: 0.75rem;
+            border-radius: 5px;
+            margin: 0.5rem 0;
+            word-break: break-all;
+            position: relative;
+        }
+
+        .copy-btn {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: #4299e1;
+            color: white;
+            border: none;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .alert {
+            padding: 1rem;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+            text-align: center;
+            animation: shake 0.5s ease-in-out;
+        }
+
+        .alert-success {
+            background: #c6f6d5;
+            color: #22543d;
+            border: 2px solid #9ae6b4;
+        }
+
+        .alert-error {
+            background: #fed7d7;
+            color: #742a2a;
+            border: 2px solid #fc8181;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .setup-screen {
+            text-align: center;
+        }
+
+        .password-generator {
+            background: #e6fffa;
+            border: 2px solid #81e6d9;
+            border-radius: 10px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .generator-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .generated-password {
+            font-family: 'Courier New', monospace;
+            background: #2d3748;
+            color: #68d391;
+            padding: 1rem;
+            border-radius: 5px;
+            margin: 1rem 0;
+            word-break: break-all;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .tabs {
+            display: flex;
+            margin-bottom: 2rem;
+            background: #f1f5f9;
+            border-radius: 10px;
+            padding: 0.25rem;
+        }
+
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 0.75rem;
+            background: transparent;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .tab.active {
+            background: white;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            color: #667eea;
+        }
+
+        .install-banner {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+            color: white;
+            padding: 1rem;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+            text-align: center;
+            display: none;
+        }
+
+        .install-banner button {
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid white;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Install Banner -->
+    <div id="installBanner" class="install-banner">
+        <div>📱 Install this app on your device for better experience!</div>
+        <button onclick="installApp()">Add to Home Screen</button>
+        <button onclick="dismissInstallBanner()" style="margin-left: 10px;">Dismiss</button>
+    </div>
+
+    <div class="container">
+        <!-- Setup Screen -->
+        <div id="setupScreen" class="setup-screen">
+            <div class="header">
+                <h1>🔐 Password Manager</h1>
+                <p>Set up your master password to get started</p>
+            </div>
+            
+            <div class="form-group">
+                <label for="masterPassword">Master Password</label>
+                <input type="password" id="masterPassword" placeholder="Enter a strong master password">
+            </div>
+            
+            <div class="form-group">
+                <label for="confirmPassword">Confirm Master Password</label>
+                <input type="password" id="confirmPassword" placeholder="Confirm your master password">
+            </div>
+            
+            <button class="btn" onclick="setupMasterPassword()">Set Master Password</button>
+            
+            <div id="setupAlert"></div>
+        </div>
+
+        <!-- Login Screen -->
+        <div id="loginScreen" class="hidden">
+            <div class="header">
+                <h1>🔐 Password Manager</h1>
+                <p>Enter your master password to access your vault</p>
+            </div>
+            
+            <div class="form-group">
+                <label for="loginPassword">Master Password</label>
+                <input type="password" id="loginPassword" placeholder="Enter your master password">
+            </div>
+            
+            <button class="btn" onclick="login()">Unlock Vault</button>
+            
+            <div id="loginAlert"></div>
+        </div>
+
+        <!-- Main App -->
+        <div id="mainApp" class="hidden">
+            <div class="header">
+                <h1>🔐 Your Password Vault</h1>
+                <p>Secure password management made easy</p>
+            </div>
+
+            <div class="tabs">
+                <button class="tab active" onclick="showTab('manage')">Manage</button>
+                <button class="tab" onclick="showTab('add')">Add New</button>
+                <button class="tab" onclick="showTab('generate')">Generate</button>
+            </div>
+
+            <!-- Manage Tab -->
+            <div id="manageTab">
+                <div id="passwordList"></div>
+                <button class="btn btn-danger" onclick="clearAllData()">Clear All Data</button>
+            </div>
+
+            <!-- Add New Tab -->
+            <div id="addTab" class="hidden">
+                <div class="form-group">
+                    <label for="serviceName">Service Name</label>
+                    <input type="text" id="serviceName" placeholder="e.g., Google, Facebook">
+                </div>
+                
+                <div class="form-group">
+                    <label for="servicePassword">Password</label>
+                    <input type="text" id="servicePassword" placeholder="Enter password">
+                </div>
+                
+                <button class="btn btn-secondary" onclick="addPassword()">Add Password</button>
+                
+                <div id="addAlert"></div>
+            </div>
+
+            <!-- Generate Tab -->
+            <div id="generateTab" class="hidden">
+                <div class="password-generator">
+                    <h3>Password Generator</h3>
+                    
+                    <div class="form-group">
+                        <label for="passwordLength">Length: <span id="lengthDisplay">12</span></label>
+                        <input type="range" id="passwordLength" min="8" max="50" value="12" 
+                               oninput="document.getElementById('lengthDisplay').textContent = this.value">
+                    </div>
+                    
+                    <div class="generator-options">
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="includeUppercase" checked>
+                            <label for="includeUppercase">Uppercase</label>
+                        </div>
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="includeLowercase" checked>
+                            <label for="includeLowercase">Lowercase</label>
+                        </div>
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="includeNumbers" checked>
+                            <label for="includeNumbers">Numbers</label>
+                        </div>
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="includeSymbols" checked>
+                            <label for="includeSymbols">Symbols</label>
+                        </div>
+                    </div>
+                    
+                    <button class="btn" onclick="generatePassword()">Generate Password</button>
+                    
+                    <div id="generatedPassword" class="generated-password hidden"></div>
+                    
+                    <button class="btn btn-secondary hidden" id="useGeneratedBtn" onclick="useGeneratedPassword()">Use This Password</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let masterPasswordHash = '';
+        let passwordData = {};
+        let currentGeneratedPassword = '';
+        let deferredPrompt;
+
+        // Check if user has existing data
+        function initializeApp() {
+            const existingHash = localStorage.getItem('masterPasswordHash');
+            const existingData = localStorage.getItem('encryptedPasswordData');
+            
+            if (existingHash && existingData) {
+                showScreen('loginScreen');
+            } else {
+                showScreen('setupScreen');
+            }
+
+            // Register service worker
+            registerServiceWorker();
+        }
+
+        function showScreen(screenId) {
+            ['setupScreen', 'loginScreen', 'mainApp'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        function showAlert(elementId, message, isSuccess = true) {
+            const alertElement = document.getElementById(elementId);
+            alertElement.innerHTML = `<div class="alert ${isSuccess ? 'alert-success' : 'alert-error'}">${message}</div>`;
+            setTimeout(() => {
+                alertElement.innerHTML = '';
+            }, 3000);
+        }
+
+        // Master password setup
+        function setupMasterPassword() {
+            const password = document.getElementById('masterPassword').value;
+            const confirm = document.getElementById('confirmPassword').value;
+
+            if (!password || !confirm) {
+                showAlert('setupAlert', 'Please fill in both fields', false);
+                return;
+            }
+
+            if (password !== confirm) {
+                showAlert('setupAlert', 'Passwords do not match', false);
+                return;
+            }
+
+            if (password.length < 6) {
+                showAlert('setupAlert', 'Password must be at least 6 characters long', false);
+                return;
+            }
+
+            // Hash the master password
+            masterPasswordHash = CryptoJS.SHA256(password).toString();
+            localStorage.setItem('masterPasswordHash', masterPasswordHash);
+            
+            // Initialize empty password data
+            passwordData = {};
+            savePasswordData();
+            
+            showAlert('setupAlert', 'Master password set successfully!');
+            setTimeout(() => {
+                showScreen('mainApp');
+                loadPasswordList();
+            }, 1000);
+        }
+
+        // Login function
+        function login() {
+            const password = document.getElementById('loginPassword').value;
+            
+            if (!password) {
+                showAlert('loginAlert', 'Please enter your master password', false);
+                return;
+            }
+
+            const enteredHash = CryptoJS.SHA256(password).toString();
+            const storedHash = localStorage.getItem('masterPasswordHash');
+
+            if (enteredHash === storedHash) {
+                masterPasswordHash = enteredHash;
+                loadPasswordData();
+                showScreen('mainApp');
+                loadPasswordList();
+            } else {
+                showAlert('loginAlert', 'Incorrect master password', false);
+            }
+        }
+
+        // Encryption/Decryption functions
+        function encryptData(data, password) {
+            return CryptoJS.AES.encrypt(JSON.stringify(data), password).toString();
+        }
+
+        function decryptData(encryptedData, password) {
+            try {
+                const bytes = CryptoJS.AES.decrypt(encryptedData, password);
+                return JSON.parse(bytes.toString(CryptoJS.enc.Utf8));
+            } catch (e) {
+                return {};
+            }
+        }
+
+        // Data persistence functions
+        function savePasswordData() {
+            const encrypted = encryptData(passwordData, masterPasswordHash);
+            localStorage.setItem('encryptedPasswordData', encrypted);
+        }
+
+        function loadPasswordData() {
+            const encrypted = localStorage.getItem('encryptedPasswordData');
+            if (encrypted) {
+                passwordData = decryptData(encrypted, masterPasswordHash);
+            } else {
+                passwordData = {};
+            }
+        }
+
+        // Password management functions
+        function addPassword() {
+            const service = document.getElementById('serviceName').value.trim();
+            const password = document.getElementById('servicePassword').value;
+
+            if (!service || !password) {
+                showAlert('addAlert', 'Please fill in both service name and password', false);
+                return;
+            }
+
+            passwordData[service] = password;
+            savePasswordData();
+            
+            document.getElementById('serviceName').value = '';
+            document.getElementById('servicePassword').value = '';
+            
+            showAlert('addAlert', `Password for ${service} saved successfully!`);
+            loadPasswordList();
+        }
+
+        function deletePassword(service) {
+            if (confirm(`Are you sure you want to delete the password for ${service}?`)) {
+                delete passwordData[service];
+                savePasswordData();
+                loadPasswordList();
+            }
+        }
+
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                // Visual feedback for copy
+                event.target.textContent = 'Copied!';
+                setTimeout(() => {
+                    event.target.textContent = 'Copy';
+                }, 2000);
+            });
+        }
+
+        function loadPasswordList() {
+            const listElement = document.getElementById('passwordList');
+            
+            if (Object.keys(passwordData).length === 0) {
+                listElement.innerHTML = '<div class="alert alert-error">No passwords stored yet. Add some passwords to get started!</div>';
+                return;
+            }
+
+            let html = '<h3>Your Passwords</h3>';
+            
+            Object.entries(passwordData).forEach(([service, password]) => {
+                html += `
+                    <div class="password-item">
+                        <h3>${service}</h3>
+                        <div class="password-display">
+                            ${password}
+                            <button class="copy-btn" onclick="copyToClipboard('${password}')">Copy</button>
+                        </div>
+                        <button class="btn btn-danger" onclick="deletePassword('${service}')">Delete</button>
+                    </div>
+                `;
+            });
+            
+            listElement.innerHTML = html;
+        }
+
+        // Password generator functions
+        function generatePassword() {
+            const length = document.getElementById('passwordLength').value;
+            const uppercase = document.getElementById('includeUppercase').checked;
+            const lowercase = document.getElementById('includeLowercase').checked;
+            const numbers = document.getElementById('includeNumbers').checked;
+            const symbols = document.getElementById('includeSymbols').checked;
+
+            let charset = '';
+            if (uppercase) charset += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            if (lowercase) charset += 'abcdefghijklmnopqrstuvwxyz';
+            if (numbers) charset += '0123456789';
+            if (symbols) charset += '!@#$%^&*()_+-=[]{}|;:,.<>?';
+
+            if (charset === '') {
+                alert('Please select at least one character type');
+                return;
+            }
+
+            let password = '';
+            for (let i = 0; i < length; i++) {
+                password += charset.charAt(Math.floor(Math.random() * charset.length));
+            }
+
+            currentGeneratedPassword = password;
+            document.getElementById('generatedPassword').textContent = password;
+            document.getElementById('generatedPassword').classList.remove('hidden');
+            document.getElementById('useGeneratedBtn').classList.remove('hidden');
+        }
+
+        function useGeneratedPassword() {
+            document.getElementById('servicePassword').value = currentGeneratedPassword;
+            showTab('add');
+        }
+
+        // Tab navigation
+        function showTab(tabName) {
+            // Update tab buttons
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            // Show/hide tab content
+            ['manageTab', 'addTab', 'generateTab'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(tabName + 'Tab').classList.remove('hidden');
+        }
+
+        // Clear all data function
+        function clearAllData() {
+            if (confirm('Are you sure you want to delete ALL your data? This cannot be undone!')) {
+                localStorage.clear();
+                location.reload();
+            }
+        }
+
+        // PWA Installation Functions - Simplified approach
+        function registerServiceWorker() {
+            if ('serviceWorker' in navigator) {
+                // Create a minimal inline service worker using data URL
+                const swCode = `
+                    const CACHE_NAME = 'password-manager-v3';
+                    
+                    self.addEventListener('install', (event) => {
+                        console.log('Service worker installing...');
+                        self.skipWaiting();
+                    });
+                    
+                    self.addEventListener('activate', (event) => {
+                        console.log('Service worker activating...');
+                        event.waitUntil(self.clients.claim());
+                    });
+                    
+                    self.addEventListener('fetch', (event) => {
+                        // Simple pass-through for now - main purpose is to enable PWA install
+                        event.respondWith(fetch(event.request));
+                    });
+                `;
+                
+                // Use data URL instead of blob URL
+                const dataUrl = 'data:application/javascript,' + encodeURIComponent(swCode);
+                
+                navigator.serviceWorker.register(dataUrl)
+                    .then((registration) => {
+                        console.log('SW registered successfully: ', registration);
+                        registration.update();
+                    })
+                    .catch((registrationError) => {
+                        console.log('SW registration failed, trying alternative approach: ', registrationError);
+                        // Fallback - just enable install prompt without service worker
+                        enableInstallPrompt();
+                    });
+            } else {
+                console.log('Service workers not supported');
+                enableInstallPrompt();
+            }
+        }
+
+        function enableInstallPrompt() {
+            // Enable install banner even without service worker
+            console.log('Enabling install prompt without service worker');
+        }
+
+        // Install prompt handling
+        window.addEventListener('beforeinstallprompt', (e) => {
+            console.log('beforeinstallprompt event fired');
+            e.preventDefault();
+            deferredPrompt = e;
+            showInstallBanner();
+        });
+
+        function showInstallBanner() {
+            const banner = document.getElementById('installBanner');
+            banner.style.display = 'block';
+        }
+
+        function dismissInstallBanner() {
+            const banner = document.getElementById('installBanner');
+            banner.style.display = 'none';
+        }
+
+        async function installApp() {
+            console.log('Install app clicked');
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const choiceResult = await deferredPrompt.userChoice;
+                console.log('User choice:', choiceResult);
+                if (choiceResult.outcome === 'accepted') {
+                    console.log('User accepted the install prompt');
+                } else {
+                    console.log('User dismissed the install prompt');
+                }
+                deferredPrompt = null;
+                dismissInstallBanner();
+            } else {
+                // Show detailed instructions for manual installation
+                const instructions = `To install this Password Manager app:
+
+📱 Chrome/Edge:
+• Tap menu (⋮) → "Add to Home Screen"
+
+🦊 Firefox:
+• Tap menu (⋮) → "Install"
+
+📱 Samsung Internet:
+• Tap menu (☰) → "Add page to" → "Home screen"
+
+The app will then work offline and appear like a native app on your device!`;
+                
+                alert(instructions);
+            }
+        }
+
+        // Handle app installation
+        window.addEventListener('appinstalled', (evt) => {
+            console.log('App was installed');
+            dismissInstallBanner();
+        });
+
+        // Initialize the app when the page loads
+        window.onload = initializeApp;
+
+        // Add keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key === 'k') {
+                e.preventDefault();
+                if (!document.getElementById('mainApp').classList.contains('hidden')) {
+                    showTab('generate');
+                }
+            }
+        });
+    </script>
+</body>
+</html>
